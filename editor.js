@@ -268,6 +268,7 @@ function applyChanges() {
 }
 
 // 드래그 시작
+
 function startDrag(event, type, handle = null) {
   if (!selectedElement) return;
 
@@ -284,17 +285,20 @@ function startDrag(event, type, handle = null) {
     startX: event.clientX,
     startY: event.clientY,
     scale: getPreviewScale(),
-    original: { ...layout }
+    original: { ...layout },
+    aspectRatio: layout.width / layout.height,
+    axisLock: null
   };
 
   setStatus(
     type === 'move'
-      ? '이동 중... Ctrl을 누른 상태에서도 X/Y 자유 이동이 가능합니다.'
-      : '크기 조절 중...'
+      ? '이동 중... Ctrl을 누르면 이동 축이 고정됩니다.'
+      : '크기 조절 중... Ctrl을 누르면 비율이 유지됩니다.'
   );
 }
 
 // 드래그 중 좌표 계산
+
 function handleDragMove(event) {
   if (!dragState || !selectedElement) return;
 
@@ -303,15 +307,33 @@ function handleDragMove(event) {
 
   const original = dragState.original;
   const next = { ...original };
+  const ctrl = event.ctrlKey;
 
   if (dragState.type === 'move') {
-    // Ctrl을 눌러도 수평·수직 이동 모두 허용
+    let moveX = dx;
+    let moveY = dy;
+
+    if (ctrl) {
+      if (!dragState.axisLock && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+        dragState.axisLock =
+          Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      }
+
+      if (dragState.axisLock === 'x') {
+        moveY = 0;
+      } else if (dragState.axisLock === 'y') {
+        moveX = 0;
+      }
+    } else {
+      dragState.axisLock = null;
+    }
+
     next.x = Math.round(
       Math.max(
         0,
         Math.min(
           CONFIG.OVERLAY_WIDTH - original.width,
-          original.x + dx
+          original.x + moveX
         )
       )
     );
@@ -321,7 +343,7 @@ function handleDragMove(event) {
         0,
         Math.min(
           CONFIG.OVERLAY_HEIGHT - original.height,
-          original.y + dy
+          original.y + moveY
         )
       )
     );
@@ -330,51 +352,106 @@ function handleDragMove(event) {
   if (dragState.type === 'resize') {
     const handle = dragState.handle;
 
-    if (handle.includes('e')) {
-      next.width = Math.round(
-        Math.max(
-          20,
-          Math.min(
-            CONFIG.OVERLAY_WIDTH - original.x,
-            original.width + dx
+    if (!ctrl) {
+      if (handle.includes('e')) {
+        next.width = Math.round(
+          Math.max(
+            20,
+            Math.min(
+              CONFIG.OVERLAY_WIDTH - original.x,
+              original.width + dx
+            )
           )
-        )
-      );
-    }
+        );
+      }
 
-    if (handle.includes('s')) {
-      next.height = Math.round(
-        Math.max(
-          20,
-          Math.min(
-            CONFIG.OVERLAY_HEIGHT - original.y,
-            original.height + dy
+      if (handle.includes('s')) {
+        next.height = Math.round(
+          Math.max(
+            20,
+            Math.min(
+              CONFIG.OVERLAY_HEIGHT - original.y,
+              original.height + dy
+            )
           )
-        )
+        );
+      }
+
+      if (handle.includes('w')) {
+        const newX = Math.max(0, Math.min(
+          original.x + original.width - 20,
+          original.x + dx
+        ));
+
+        next.x = Math.round(newX);
+        next.width = Math.round(
+          original.width + original.x - newX
+        );
+      }
+
+      if (handle.includes('n')) {
+        const newY = Math.max(0, Math.min(
+          original.y + original.height - 20,
+          original.y + dy
+        ));
+
+        next.y = Math.round(newY);
+        next.height = Math.round(
+          original.height + original.y - newY
+        );
+      }
+    } else {
+      // Ctrl: 기존 가로세로 비율 유지
+      const ratio = dragState.aspectRatio;
+
+      const anchorX = handle.includes('w')
+        ? original.x + original.width
+        : original.x;
+
+      const anchorY = handle.includes('n')
+        ? original.y + original.height
+        : original.y;
+
+      const widthChange = handle.includes('e') ? dx : -dx;
+      const heightChange = handle.includes('s') ? dy : -dy;
+
+      const useWidth =
+        Math.abs(widthChange / original.width) >=
+        Math.abs(heightChange / original.height);
+
+      let width = useWidth
+        ? original.width + widthChange
+        : (original.height + heightChange) * ratio;
+
+      width = Math.max(20, width);
+
+      // 반대쪽 모서리를 기준으로 화면 범위 제한
+      const maxWidthX = handle.includes('w')
+        ? anchorX
+        : CONFIG.OVERLAY_WIDTH - anchorX;
+
+      const maxHeightY = handle.includes('n')
+        ? anchorY
+        : CONFIG.OVERLAY_HEIGHT - anchorY;
+
+      const maxWidth = Math.min(
+        maxWidthX,
+        maxHeightY * ratio
       );
-    }
 
-    if (handle.includes('w')) {
-      const newX = Math.max(0, Math.min(
-        original.x + original.width - 20,
-        original.x + dx
-      ));
+      width = Math.min(width, maxWidth);
 
-      next.x = Math.round(newX);
-      next.width = Math.round(
-        original.width + original.x - newX
+      const height = width / ratio;
+
+      next.width = Math.round(width);
+      next.height = Math.round(height);
+
+      next.x = Math.round(
+        handle.includes('w') ? anchorX - width : anchorX
       );
-    }
 
-    if (handle.includes('n')) {
-      const newY = Math.max(0, Math.min(
-        original.y + original.height - 20,
-        original.y + dy
-      ));
-
-      next.y = Math.round(newY);
-      next.height = Math.round(
-        original.height + original.y - newY
+      next.y = Math.round(
+        handle.includes('n') ? anchorY - height : anchorY
       );
     }
   }
@@ -385,6 +462,7 @@ function handleDragMove(event) {
   updateSelectionBox();
   updateInputs();
 }
+
 
 // 드래그 종료
 function handleDragEnd() {
