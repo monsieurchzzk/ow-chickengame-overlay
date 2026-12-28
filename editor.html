@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chicken Game Layout Editor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #151922;
+      color: #ffffff;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .editor-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 20px;
+    }
+
+    .preview-panel,
+    .settings-panel {
+      padding: 18px;
+      background: #222936;
+      border: 1px solid #394354;
+      border-radius: 12px;
+    }
+
+    .preview-container {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #000000;
+      border-radius: 8px;
+    }
+
+    #preview-frame {
+      width: 1920px;
+      height: 1080px;
+      border: 0;
+      transform-origin: top left;
+      background: transparent;
+    }
+
+    .settings-panel h2 {
+      margin: 0 0 18px;
+      font-size: 18px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      color: #b8c0ce;
+      font-size: 13px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px;
+      color: #ffffff;
+      background: #151922;
+      border: 1px solid #465267;
+      border-radius: 6px;
+    }
+
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px;
+      color: #ffffff;
+      background: #39465b;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button.primary {
+      background: #d5a92f;
+      color: #171717;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+    }
+
+    #status {
+      margin-top: 16px;
+      color: #aeb8c8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .editor-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Chicken Game Layout Editor</h1>
+  </header>
+
+  <main class="editor-layout">
+
+    <section class="preview-panel">
+      <div class="preview-container">
+        <iframe
+          id="preview-frame"
+          src="./index.html"
+          title="Overlay Preview">
+        </iframe>
+      </div>
+    </section>
+
+    <aside class="settings-panel">
+      <h2>요소 설정</h2>
+
+      <div class="field">
+        <label for="element-select">편집할 요소</label>
+        <select id="element-select">
+          <option value="">요소 선택</option>
+          <option value="match-info">경기 정보</option>
+          <option value="scoreboard">점수판</option>
+          <option value="set-info">세트 정보</option>
+          <option value="map-section">맵 및 밴 영역</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="position-x">X 좌표</label>
+        <input id="position-x" type="number" min="0" max="1920">
+      </div>
+
+      <div class="field">
+        <label for="position-y">Y 좌표</label>
+        <input id="position-y" type="number" min="0" max="1080">
+      </div>
+
+      <div class="field">
+        <label for="element-width">너비</label>
+        <input id="element-width" type="number" min="1" max="1920">
+      </div>
+
+      <div class="field">
+        <label for="element-height">높이</label>
+        <input id="element-height" type="number" min="1" max="1080">
+      </div>
+
+      <div class="button-group">
+        <button id="apply-button">변경 적용</button>
+        <button id="save-button" class="primary">레이아웃 저장</button>
+        <button id="reset-button">기본 배치 복원</button>
+      </div>
+
+      <div id="status">
+        편집할 요소를 선택하면 설정이 표시됩니다.
+      </div>
+    </aside>
+
+  </main>
+
+  <script src="./editor.js"></script>
+
+</body>
+</html>
