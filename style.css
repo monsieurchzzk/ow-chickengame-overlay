@@ -76,7 +76,7 @@ body {
   width: 1320px;
   min-height: 170px;
   padding: 20px 35px;
-  background: var(--panel);
+  background: rgba(22, 25, 32, 0.98);
   border: 1px solid var(--border);
   border-radius: 14px;
 }
@@ -204,7 +204,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 18px 12px;
-  background: var(--panel);
+  background: rgba(22, 25, 32, 0.98);
   border: 1px solid var(--border);
   border-radius: 14px;
 }
