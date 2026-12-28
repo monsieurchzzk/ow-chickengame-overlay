@@ -10,7 +10,9 @@ const ELEMENTS = {
   'match-info': '경기 정보',
   'scoreboard': '점수판',
   'set-info': '세트 정보',
-  'map-section': '맵 및 밴 영역'
+  'map-area': '맵 영역',
+  'current-bans-a': 'A팀 영웅 밴',
+  'current-bans-b': 'B팀 영웅 밴'
 };
 
 const frame = document.getElementById('preview-frame');
@@ -29,7 +31,6 @@ let defaultLayouts = {};
 let currentLayouts = {};
 let selectedElement = null;
 let selectionBox = null;
-let resizeHandles = {};
 let dragState = null;
 
 // 상태 메시지
@@ -74,6 +75,11 @@ function collectDefaultLayouts() {
   currentLayouts = JSON.parse(JSON.stringify(defaultLayouts));
 }
 
+// 미리보기 배율
+function getPreviewScale() {
+  return frame.getBoundingClientRect().width / CONFIG.OVERLAY_WIDTH;
+}
+
 // 미리보기 크기 조정
 function resizePreview() {
   const container = document.querySelector('.preview-container');
@@ -107,7 +113,7 @@ function applyAllLayouts() {
   Object.values(currentLayouts).forEach(applyLayout);
 }
 
-// 선택 테두리 및 크기 조절 핸들 생성
+// 선택 테두리 생성
 function createSelectionTools() {
   const doc = getOverlayDocument();
   const overlay = doc.getElementById('overlay');
@@ -126,9 +132,7 @@ function createSelectionTools() {
     z-index: 999999;
   `;
 
-  const positions = [
-    'nw', 'ne', 'sw', 'se'
-  ];
+  const positions = ['nw', 'ne', 'sw', 'se'];
 
   positions.forEach(position => {
     const handle = doc.createElement('div');
@@ -161,13 +165,12 @@ function createSelectionTools() {
     });
 
     selectionBox.appendChild(handle);
-    resizeHandles[position] = handle;
   });
 
   overlay.appendChild(selectionBox);
 }
 
-// 선택 테두리 위치 갱신
+// 선택 테두리 갱신
 function updateSelectionBox() {
   if (!selectionBox || !selectedElement) return;
 
@@ -185,7 +188,7 @@ function updateSelectionBox() {
   selectionBox.style.height = `${layout.height}px`;
 }
 
-// 선택 요소의 입력창 갱신
+// 입력창 갱신
 function updateInputs() {
   const layout = currentLayouts[selectedElement];
 
@@ -280,13 +283,14 @@ function startDrag(event, type, handle = null) {
     handle,
     startX: event.clientX,
     startY: event.clientY,
+    scale: getPreviewScale(),
     original: { ...layout }
   };
 
   setStatus(
     type === 'move'
-      ? '요소 이동 중...'
-      : '요소 크기 조절 중...'
+      ? '이동 중... Ctrl을 누른 상태에서도 X/Y 자유 이동이 가능합니다.'
+      : '크기 조절 중...'
   );
 }
 
@@ -294,13 +298,14 @@ function startDrag(event, type, handle = null) {
 function handleDragMove(event) {
   if (!dragState || !selectedElement) return;
 
-  const dx = event.clientX - dragState.startX;
-  const dy = event.clientY - dragState.startY;
+  const dx = (event.clientX - dragState.startX) / dragState.scale;
+  const dy = (event.clientY - dragState.startY) / dragState.scale;
 
   const original = dragState.original;
   const next = { ...original };
 
   if (dragState.type === 'move') {
+    // Ctrl을 눌러도 수평·수직 이동 모두 허용
     next.x = Math.round(
       Math.max(
         0,
@@ -350,24 +355,26 @@ function handleDragMove(event) {
     }
 
     if (handle.includes('w')) {
-      const newX = Math.max(0, original.x + dx);
+      const newX = Math.max(0, Math.min(
+        original.x + original.width - 20,
+        original.x + dx
+      ));
+
       next.x = Math.round(newX);
       next.width = Math.round(
-        Math.max(
-          20,
-          original.width + original.x - newX
-        )
+        original.width + original.x - newX
       );
     }
 
     if (handle.includes('n')) {
-      const newY = Math.max(0, original.y + dy);
+      const newY = Math.max(0, Math.min(
+        original.y + original.height - 20,
+        original.y + dy
+      ));
+
       next.y = Math.round(newY);
       next.height = Math.round(
-        Math.max(
-          20,
-          original.height + original.y - newY
-        )
+        original.height + original.y - newY
       );
     }
   }
@@ -385,10 +392,10 @@ function handleDragEnd() {
 
   dragState = null;
 
-  setStatus('드래그 변경 사항을 적용했습니다. 저장 버튼을 눌러 저장하세요.');
+  setStatus('변경 사항이 적용됐습니다. 저장 버튼을 눌러 저장하세요.');
 }
 
-// 요소에 드래그 이벤트 연결
+// 요소 드래그 이벤트 연결
 function setupElementDragging() {
   Object.keys(ELEMENTS).forEach(id => {
     const element = getElement(id);
