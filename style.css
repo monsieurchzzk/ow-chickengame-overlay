@@ -197,6 +197,7 @@ body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
+  justify-self: center;
 }
 
 .section-title {
@@ -222,10 +223,14 @@ body {
 }
 
 #map-area {
+  position: relative;
+  width: 620px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 14px;
 }
 
 #map-image {
