@@ -1,7 +1,7 @@
 
 /* =================================
    Chicken Game OBS Overlay
-   Data Connection
+   Data Rendering
 ================================= */
 
 const CONFIG = {
@@ -10,16 +10,84 @@ const CONFIG = {
   ASSET_PATH: './assets'
 };
 
-let isFetching = false;
-
-// 한글 영웅명 → 실제 이미지 파일명
-const HERO_ALIASES = {
+// 영웅 한글명 → 실제 파일명
+const HERO_FILES = {
+  '아나': 'Ana.png',
+  '안란': 'Anran.webp',
+  '애쉬': 'Ashe.png',
+  '바티스트': 'Baptiste.png',
+  '바스티온': 'Bastion.png',
+  '브리기테': 'Brigitte.png',
+  '캐서디': 'Cassidy.png',
+  '디바': 'D.Va.png',
+  'D.Va': 'D.Va.png',
+  '둠피스트': 'Doomfist.png',
+  '에코': 'Echo.png',
+  '엠레': 'Emre.webp',
+  '프레야': 'Freja.webp',
+  '프레이야': 'Freja.webp',
+  '겐지': 'Genji.png',
+  '한조': 'Hanzo.png',
+  '해저드': 'Hazard.webp',
+  '일리아리': 'Illari.webp',
+  '일리ari': 'Illari.webp',
+  '정커퀸': 'Junker Queen.png',
+  '정커 퀸': 'Junker Queen.png',
+  '정크랫': 'Junkrat.png',
+  '정크렛': 'Junkrat.png',
+  '주노': 'Juno.webp',
+  '키리코': 'Kiriko.png',
+  '라이프위버': 'Lifeweaver.webp',
+  '루시우': 'Lúcio.png',
+  '루시오': 'Lúcio.png',
+  '마우가': 'Mauga.webp',
+  '메이': 'Mei.png',
+  '메르시': 'Mercy.png',
+  '미즈키': 'Mizuki.webp',
+  '모이라': 'Moira.png',
+  '오리사': 'Orisa.png',
+  '라마트라': 'Ramattra.webp',
+  '리퍼': 'Reaper.png',
+  '라인하르트': 'Reinhardt.png',
+  '로드호그': 'Roadhog.png',
+  '시그마': 'Sigma.png',
+  '소전': 'Sojourn.png',
   '솔져': 'Soldier_ 76.png',
   '솔저': 'Soldier_ 76.png',
-  '벤쳐': 'Venture',
-  '벤처': 'Venture',
-  '정크랫': 'Junkrat.png',
-  '정크렛': 'Junkrat.png'
+  '솜브라': 'Sombra.png',
+  '시메트라': 'Symmetra.png',
+  '토르비욘': 'Torbjörn.png',
+  '트레이서': 'Tracer.png',
+  '위도우메이커': 'Widowmaker.png',
+  '윈스턴': 'Winston.png',
+  '레킹볼': 'Wrecking Ball.png',
+  '자리야': 'Zarya.png',
+  '벤쳐': 'Venture.webp',
+  '벤처': 'Venture.webp'
+};
+
+// 맵 한글명 → 실제 이미지 파일명
+const MAP_FILES = {
+  '그림스뵈튼': '그림스뵈튼.webp',
+  '뉴정크시티': '뉴정크시티.webp',
+  '뉴퀸스트리트': '뉴퀸스트리트.webp',
+  '리장타워': '리장타워.webp',
+  '블리자드월드': '블리자드월드.webp',
+  '수라바사': '수라바사.webp',
+  '왕의길': '왕의길.webp',
+  '일리오스': '일리오스.webp',
+  '지브롤터': '지브롤터.webp',
+  '감시 기지: 지브롤터': '지브롤터.webp',
+  '콜로세오': '콜로세오.webp'
+};
+
+let isFetching = false;
+let lastGoodResponse = null;
+
+const SET_ROWS = {
+  1: { ban: 4, map: 5 },
+  2: { ban: 9, map: 10 },
+  3: { ban: 14, map: 15 }
 };
 
 function getCell(data, row, match) {
@@ -27,10 +95,20 @@ function getCell(data, row, match) {
 }
 
 function splitTeams(value) {
-  const parts = value.split(/\s*(?:vs\.?|VS|ｖｓ|:)\s*/i);
-  return parts.length >= 2
-    ? [parts[0].trim(), parts[1].trim()]
-    : ['', ''];
+  const parts = value.split(/\s*(?:vs\.?|VS|ｖｓ)\s*/i);
+
+  if (parts.length >= 2) {
+    return [parts[0].trim(), parts[1].trim()];
+  }
+
+  return ['', ''];
+}
+
+function splitBans(value) {
+  return String(value || '')
+    .split('/')
+    .map(name => name.trim())
+    .filter(Boolean);
 }
 
 function setText(id, value) {
@@ -50,6 +128,7 @@ function setImage(id, path) {
 
   element.src = path;
   element.style.display = 'block';
+
   element.onerror = () => {
     element.removeAttribute('src');
     element.style.display = 'none';
@@ -62,89 +141,138 @@ function getTeamLogo(teamName) {
   return `${CONFIG.ASSET_PATH}/teams/${encodeURIComponent(teamName)}.png`;
 }
 
-function getHeroImage(heroName) {
-  const name = heroName.trim();
-  if (!name) return '';
+function getHeroPath(name) {
+  const filename = HERO_FILES[name] || '';
 
-  const filename = HERO_ALIASES[name] || name;
-  const extension = filename.includes('.') ? '' : '.png';
+  if (!filename) return '';
 
-  return `${CONFIG.ASSET_PATH}/heroes/${encodeURIComponent(filename + extension)}`;
+  return `${CONFIG.ASSET_PATH}/heroes/${encodeURIComponent(filename)}`;
 }
 
-function renderHeroes(containerId, value) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
+function createHeroIcon(name, className) {
+  const path = getHeroPath(name);
 
-  container.replaceChildren();
+  if (!path) {
+    const label = document.createElement('span');
+    label.textContent = name;
+    label.className = 'hero-fallback';
+    return label;
+  }
 
-  const heroes = value
-    .split(/\s*[,/|]\s*/)
-    .map(name => name.trim())
-    .filter(Boolean);
+  const img = document.createElement('img');
+  img.src = path;
+  img.alt = name;
+  img.title = name;
+  img.className = className;
 
-  heroes.forEach(hero => {
-    const img = document.createElement('img');
-    img.src = getHeroImage(hero);
-    img.alt = hero;
-    img.title = hero;
-    img.className = 'hero-icon';
+  img.onerror = () => {
+    const label = document.createElement('span');
+    label.textContent = name;
+    label.className = 'hero-fallback';
+    img.replaceWith(label);
+  };
 
-    img.onerror = () => {
-      const label = document.createElement('span');
-      label.textContent = hero;
-      label.className = 'hero-fallback';
-      img.replaceWith(label);
-    };
-
-    container.appendChild(img);
-  });
+  return img;
 }
 
-function renderBans(value) {
-  const container = document.getElementById('current-bans');
-  if (!container) return;
+// 현재 세트의 팀별 밴 표시
+function renderCurrentBans(value) {
+  const bans = splitBans(value);
 
-  container.replaceChildren();
+  const containerA = document.querySelector(
+    '#current-bans-a .ban-heroes'
+  );
 
-  const bans = value
-    .split('/')
-    .map(name => name.trim())
-    .filter(Boolean);
+  const containerB = document.querySelector(
+    '#current-bans-b .ban-heroes'
+  );
 
-  bans.forEach(hero => {
-    const img = document.createElement('img');
-    img.src = getHeroImage(hero);
-    img.alt = hero;
-    img.title = hero;
-    img.className = 'hero-icon';
+  if (!containerA || !containerB) return;
 
-    img.onerror = () => {
-      const label = document.createElement('span');
-      label.textContent = hero;
-      label.className = 'hero-fallback';
-      img.replaceWith(label);
-    };
+  containerA.replaceChildren();
+  containerB.replaceChildren();
 
-    container.appendChild(img);
-  });
+  if (bans[0]) {
+    containerA.appendChild(
+      createHeroIcon(bans[0], 'ban-hero-icon')
+    );
+  }
+
+  if (bans[1]) {
+    containerB.appendChild(
+      createHeroIcon(bans[1], 'ban-hero-icon')
+    );
+  }
+}
+
+// 이전 세트의 팀별 누적 밴 표시
+function renderPreviousBans(data, match, currentSet) {
+  const containerA = document.getElementById('previous-bans-a');
+  const containerB = document.getElementById('previous-bans-b');
+
+  if (!containerA || !containerB) return;
+
+  containerA.replaceChildren();
+  containerB.replaceChildren();
+
+  for (let set = 1; set < currentSet; set++) {
+    const row = SET_ROWS[set];
+    if (!row) continue;
+
+    const bans = splitBans(getCell(data, row.ban, match));
+
+    if (bans[0]) {
+      containerA.appendChild(
+        createHeroIcon(bans[0], 'previous-ban-icon')
+      );
+    }
+
+    if (bans[1]) {
+      containerB.appendChild(
+        createHeroIcon(bans[1], 'previous-ban-icon')
+      );
+    }
+  }
+}
+
+// 현재 맵 이미지 표시
+function renderMap(mapName) {
+  const filename = MAP_FILES[mapName];
+  const image = document.getElementById('map-image');
+
+  setText('map-name', mapName);
+
+  if (!image || !filename) {
+    setImage('map-image', '');
+    return;
+  }
+
+  setImage(
+    'map-image',
+    `${CONFIG.ASSET_PATH}/maps/${encodeURIComponent(filename)}`
+  );
 }
 
 function renderData(response) {
-  if (!response.success) {
-    console.error('API 오류:', response.error);
+  if (!response || !response.success) {
+    console.error('API 오류:', response?.error);
     return;
   }
 
   const data = response.data;
-  const match = response.currentMatch;
-  const set = response.currentSet;
+  const match = Number(response.currentMatch);
+  const set = Number(response.currentSet);
 
+  if (!data || !SET_ROWS[set] || ![1, 2, 3].includes(match)) {
+    console.error('데이터 형식이 올바르지 않습니다.');
+    return;
+  }
+
+  lastGoodResponse = response;
+
+  // 경기명 및 팀 정보
   const matchName = getCell(data, 2, match);
-  const score = getCell(data, 3, match);
-
   const [teamA, teamB] = splitTeams(matchName);
-  const [scoreA, scoreB] = score.split(':').map(v => v.trim());
 
   setText('match-title', `MATCH ${match}`);
   setText('match-name', matchName);
@@ -155,40 +283,33 @@ function renderData(response) {
   setImage('team-logo-a', getTeamLogo(teamA));
   setImage('team-logo-b', getTeamLogo(teamB));
 
-  setText('score-a', scoreA ?? '0');
-  setText('score-b', scoreB ?? '0');
+  // 점수
+  const score = getCell(data, 3, match);
+  const scoreParts = score.split(':').map(v => v.trim());
 
+  setText('score-a', scoreParts[0] || '0');
+  setText('score-b', scoreParts[1] || '0');
+
+  // 현재 세트
   setText('current-set', `SET ${set}`);
 
-  // 세트별 데이터 행
-  const rows = {
-    1: { ban: 4, map: 5, compA: 7, compB: 8 },
-    2: { ban: 9, map: 10, compA: 12, compB: 13 },
-    3: { ban: 14, map: 15, compA: 17, compB: 18 }
-  };
+  const selected = SET_ROWS[set];
 
-  const selected = rows[set];
+  // 현재 세트 밴 및 맵
+  const currentBan = getCell(data, selected.ban, match);
+  const currentMap = getCell(data, selected.map, match);
 
-  if (selected) {
-    setText('map-name', getCell(data, selected.map, match));
+  renderCurrentBans(currentBan);
+  renderMap(currentMap);
 
-    renderBans(getCell(data, selected.ban, match));
-
-    renderHeroes(
-      'composition-a',
-      getCell(data, selected.compA, match)
-    );
-
-    renderHeroes(
-      'composition-b',
-      getCell(data, selected.compB, match)
-    );
-  }
+  // 이전 세트 누적 밴
+  renderPreviousBans(data, match, set);
 
   document.body.dataset.match = match;
   document.body.dataset.set = set;
 }
 
+// API 데이터 갱신
 async function fetchData() {
   if (isFetching) return;
 
@@ -204,16 +325,26 @@ async function fetchData() {
     }
 
     const result = await response.json();
-    renderData(result);
+
+    if (result.success) {
+      renderData(result);
+    } else {
+      console.error('API 오류:', result.error);
+    }
 
   } catch (error) {
     console.error('데이터 갱신 실패:', error);
+
+    // 마지막 정상 데이터 유지
+    if (lastGoodResponse) {
+      renderData(lastGoodResponse);
+    }
 
   } finally {
     isFetching = false;
   }
 }
 
-// 최초 실행 및 주기적 갱신
+// 최초 실행 및 2초마다 갱신
 fetchData();
 setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
