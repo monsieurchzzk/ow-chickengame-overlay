@@ -12,15 +12,12 @@ const CONFIG = {
 
 // 영웅 한글명 → 실제 파일명
 const HERO_FILES = {
-
-  // 신규 영웅
   "안란": "Anran.webp",
   "디몬": "Dmon.webp",
   "독트린": "Doctrine.webp",
   "도미나": "Domina.webp",
   "허드슨": "Hudson.webp",
 
-  // 제트팩 캣 별칭
   "제트팩 캣": "Jetpack_Cat.webp",
   "제트팩캣": "Jetpack_Cat.webp",
   "재트팩캣": "Jetpack_Cat.webp",
@@ -32,8 +29,8 @@ const HERO_FILES = {
   "시에라": "Sierra.webp",
   "벤데타": "Vendetta.webp",
   "우양": "Wuyang.webp",
+
   '아나': 'Ana.png',
-  '안란': 'Anran.webp',
   '애쉬': 'Ashe.png',
   '바티스트': 'Baptiste.png',
   '바스티온': 'Bastion.png',
@@ -111,14 +108,19 @@ const MAP_FILES = {
   '콜로세오': '콜로세오.webp'
 };
 
-let isFetching = false;
 let lastGoodResponse = null;
+let jsonpRequestActive = false;
+let jsonpTimeout = null;
 
 const SET_ROWS = {
   1: { ban: 4, map: 5 },
   2: { ban: 9, map: 10 },
   3: { ban: 14, map: 15 }
 };
+
+// =================================
+// 데이터 처리 함수
+// =================================
 
 function getCell(data, row, match) {
   return String(data[row - 1]?.[match] ?? '').trim();
@@ -143,11 +145,15 @@ function splitBans(value) {
 
 function setText(id, value) {
   const element = document.getElementById(id);
-  if (element) element.textContent = value ?? '';
+
+  if (element) {
+    element.textContent = value ?? '';
+  }
 }
 
 function setImage(id, path) {
   const element = document.getElementById(id);
+
   if (!element) return;
 
   if (!path) {
@@ -190,6 +196,7 @@ function createHeroIcon(name, className) {
   }
 
   const img = document.createElement('img');
+
   img.src = path;
   img.alt = name;
   img.title = name;
@@ -205,7 +212,10 @@ function createHeroIcon(name, className) {
   return img;
 }
 
-// 현재 세트의 팀별 밴 표시
+// =================================
+// 밴 표시
+// =================================
+
 function renderCurrentBans(value) {
   const bans = splitBans(value);
 
@@ -235,7 +245,6 @@ function renderCurrentBans(value) {
   }
 }
 
-// 이전 세트의 팀별 누적 밴 표시
 function renderPreviousBans(data, match, currentSet) {
   const containerA = document.getElementById('previous-bans-a');
   const containerB = document.getElementById('previous-bans-b');
@@ -247,6 +256,7 @@ function renderPreviousBans(data, match, currentSet) {
 
   for (let set = 1; set < currentSet; set++) {
     const row = SET_ROWS[set];
+
     if (!row) continue;
 
     const bans = splitBans(getCell(data, row.ban, match));
@@ -265,7 +275,10 @@ function renderPreviousBans(data, match, currentSet) {
   }
 }
 
-// 현재 맵 이미지 표시
+// =================================
+// 맵 표시
+// =================================
+
 function renderMap(mapName) {
   const filename = MAP_FILES[mapName];
   const image = document.getElementById('map-image');
@@ -282,6 +295,10 @@ function renderMap(mapName) {
     `${CONFIG.ASSET_PATH}/maps/${encodeURIComponent(filename)}`
   );
 }
+
+// =================================
+// 전체 데이터 렌더링
+// =================================
 
 function renderData(response) {
   if (!response || !response.success) {
@@ -339,51 +356,14 @@ function renderData(response) {
   document.body.dataset.set = set;
 }
 
-// API 데이터 갱신
-async function fetchData() {
-  if (isFetching) return;
-
-  isFetching = true;
-
-  try {
-    const response = await fetch(CONFIG.API_URL, {
-      cache: 'no-store'
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (result.success) {
-      renderData(result);
-    } else {
-      console.error('API 오류:', result.error);
-    }
-
-  } catch (error) {
-    console.error('데이터 갱신 실패:', error);
-
-    // 마지막 정상 데이터 유지
-    if (lastGoodResponse) {
-      renderData(lastGoodResponse);
-    }
-
-  } finally {
-    isFetching = false;
-  }
-}
-
-// 최초 실행 및 2초마다 갱신
-// fetchData();
-// setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
-
-
+// =================================
 // 임시 진단 표시
+// =================================
+
 const debugBox = document.createElement('div');
 
 debugBox.id = 'api-debug';
+
 debugBox.style.cssText = `
   position: fixed;
   top: 10px;
@@ -397,41 +377,55 @@ debugBox.style.cssText = `
   border: 2px solid #ffcc00;
 `;
 
-debugBox.textContent = 'API 연결 확인 중...';
+debugBox.textContent = 'JSONP 연결 준비 중...';
+
 document.body.appendChild(debugBox);
 
 function updateDebug(message) {
   debugBox.textContent = message;
 }
 
-// 진단용 데이터 갱신
-async function fetchData() {
-  if (isFetching) return;
+// =================================
+// JSONP 데이터 통신
+// =================================
 
-  isFetching = true;
-  updateDebug('API 요청 시작...');
+function fetchData() {
+  if (jsonpRequestActive) return;
 
-  try {
-    const response = await fetch(CONFIG.API_URL, {
-      cache: 'no-store'
-    });
+  jsonpRequestActive = true;
 
-    updateDebug(
-      `HTTP 응답 수신\n상태 코드: ${response.status}\nJSON 변환 중...`
-    );
+  const callbackName =
+    'chickenGameCallback_' + Date.now();
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+  const script = document.createElement('script');
+
+  let completed = false;
+
+  updateDebug('JSONP 요청 시작...');
+
+  function cleanup() {
+    clearTimeout(jsonpTimeout);
+    delete window[callbackName];
+    script.remove();
+    jsonpRequestActive = false;
+  }
+
+  window[callbackName] = function(result) {
+    if (completed) return;
+
+    completed = true;
+    cleanup();
+
+    if (!result || !result.success) {
+      updateDebug(
+        'API 오류!\n' + (result?.error || '잘못된 응답')
+      );
+
+      return;
     }
 
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(result.error || 'API 오류');
-    }
-
     updateDebug(
-      `API 수신 성공!\n` +
+      `JSONP 수신 성공!\n` +
       `MATCH: ${result.currentMatch}\n` +
       `SET: ${result.currentSet}\n` +
       `데이터 행: ${result.data?.length ?? 0}\n` +
@@ -439,24 +433,48 @@ async function fetchData() {
     );
 
     renderData(result);
+  };
 
-  } catch (error) {
+  script.onerror = function() {
+    if (completed) return;
+
+    completed = true;
+    cleanup();
+
     updateDebug(
-      `API 연결 실패!\n${error.name}\n${error.message}`
+      'JSONP 요청 실패!\n스크립트 로딩 오류'
     );
+  };
 
-    console.error('데이터 갱신 실패:', error);
+  jsonpTimeout = setTimeout(() => {
+    if (completed) return;
 
-    if (lastGoodResponse) {
-      renderData(lastGoodResponse);
-    }
+    completed = true;
+    cleanup();
 
-  } finally {
-    isFetching = false;
-  }
+    updateDebug(
+      'JSONP 요청 실패!\n10초 응답 시간 초과'
+    );
+  }, 10000);
+
+  const separator = CONFIG.API_URL.includes('?') ? '&' : '?';
+
+  script.src =
+    CONFIG.API_URL +
+    separator +
+    'callback=' + encodeURIComponent(callbackName) +
+    '&_=' + Date.now();
+
+  document.head.appendChild(script);
 }
 
-// 최초 실행 및 2초마다 갱신
-fetchData();
-setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
+// =================================
+// 최초 실행 및 자동 갱신
+// =================================
 
+fetchData();
+
+setInterval(
+  fetchData,
+  CONFIG.REFRESH_INTERVAL
+);
