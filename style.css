@@ -6,8 +6,7 @@
 
 :root {
   --accent: #f5c542;
-  --background: rgba(15, 17, 22, 0.92);
-  --panel: rgba(28, 31, 39, 0.95);
+  --panel: rgba(22, 25, 32, 0.94);
   --text: #ffffff;
   --subtext: #aeb4c0;
   --border: rgba(255, 255, 255, 0.12);
@@ -36,53 +35,59 @@ body {
   overflow: hidden;
 }
 
-/* 공통 요소 */
+/* 경기 정보 */
+
 .overlay-element {
   position: absolute;
-  padding: 20px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
-/* 경기 정보 */
 #match-info {
-  top: 40px;
+  top: 35px;
   left: 50%;
   transform: translateX(-50%);
-  min-width: 400px;
+  min-width: 420px;
+  padding: 16px 30px;
   text-align: center;
 }
 
 #match-title {
   color: var(--accent);
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 800;
 }
 
 #match-name {
-  margin-top: 8px;
-  font-size: 30px;
+  margin-top: 6px;
+  font-size: 28px;
   font-weight: 700;
 }
 
-/* 점수판 */
+/* 팀 점수판 */
+
 #scoreboard {
-  top: 150px;
+  position: absolute;
+  top: 135px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 50px;
-  min-width: 1050px;
+  justify-content: space-between;
+  width: 1320px;
+  min-height: 170px;
+  padding: 20px 35px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 .team {
   display: flex;
   align-items: center;
-  gap: 20px;
-  min-width: 280px;
+  gap: 22px;
+  width: 440px;
 }
 
 .team-right {
@@ -91,20 +96,48 @@ body {
 }
 
 .team-logo {
-  width: 100px;
-  height: 100px;
+  width: 105px;
+  height: 105px;
   object-fit: contain;
 }
 
+.team-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .team-name {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
+}
+
+.previous-bans {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+}
+
+.team-right .previous-bans {
+  justify-content: flex-end;
+}
+
+.previous-ban-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  opacity: 0.75;
+  filter: grayscale(0.35);
 }
 
 #score {
   display: flex;
   align-items: center;
-  gap: 20px;
+  justify-content: center;
+  gap: 17px;
+  min-width: 260px;
   font-size: 76px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -114,74 +147,99 @@ body {
   color: var(--accent);
 }
 
-/* 세트 및 맵 */
+/* 세트 정보 */
+
 #set-info {
-  top: 330px;
+  position: absolute;
+  top: 365px;
   left: 50%;
   transform: translateX(-50%);
-  min-width: 360px;
+  padding: 12px 35px;
   text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 #current-set {
   color: var(--accent);
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 900;
 }
 
-#map-name {
-  margin-top: 8px;
-  font-size: 32px;
-  font-weight: 700;
-}
+/* 중앙 맵 및 좌우 밴 */
 
-/* 밴 정보 */
-#ban-area {
-  top: 470px;
+#map-section {
+  position: absolute;
+  top: 450px;
   left: 50%;
   transform: translateX(-50%);
-  width: 850px;
-  min-height: 180px;
+  display: grid;
+  grid-template-columns: 330px 620px 330px;
+  align-items: center;
+  gap: 35px;
+  width: 1350px;
+}
+
+.current-bans {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  padding: 22px 15px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 .section-title {
-  margin-bottom: 20px;
+  margin-bottom: 25px;
   color: var(--accent);
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 800;
   text-align: center;
 }
 
-#current-bans,
-#ban-history {
+.ban-heroes {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  align-items: center;
+  gap: 15px;
   flex-wrap: wrap;
 }
 
-/* 팀 조합 */
-#composition-area {
-  position: absolute;
-  top: 720px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  justify-content: space-between;
-  width: 1400px;
-  gap: 80px;
-  background: transparent;
+.ban-hero-icon {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
 }
 
-.team-composition {
+#map-area {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex: 1;
-  min-height: 150px;
-  padding: 20px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  gap: 18px;
+}
+
+#map-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+}
+
+#map-name {
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 이미지가 없는 경우 */
+
+.team-logo[src=""],
+#map-image[src=""] {
+  display: none;
 }
