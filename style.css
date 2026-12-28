@@ -178,7 +178,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: 330px 620px 330px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.88fr) minmax(0, 1fr);
   align-items: center;
   gap: 35px;
   width: 1350px;
