@@ -357,6 +357,60 @@ function renderData(response) {
 }
 
 
+/* =================================
+   저장된 레이아웃 적용
+================================= */
+
+const LAYOUT_ELEMENTS = [
+  'match-info',
+  'scoreboard',
+  'set-info',
+  'map-area',
+  'current-bans-a',
+  'current-bans-b'
+];
+
+function applySavedLayouts(layouts) {
+  if (!Array.isArray(layouts)) return;
+
+  layouts.forEach(layout => {
+    if (!LAYOUT_ELEMENTS.includes(layout.element_id)) return;
+
+    const element = document.getElementById(layout.element_id);
+    if (!element) return;
+
+    const x = Number(layout.x);
+    const y = Number(layout.y);
+    const width = Number(layout.width);
+    const height = Number(layout.height);
+
+    if (
+      ![x, y, width, height].every(Number.isFinite) ||
+      x < 0 ||
+      y < 0 ||
+      width <= 0 ||
+      height <= 0 ||
+      x + width > 1920 ||
+      y + height > 1080
+    ) {
+      return;
+    }
+
+    element.style.position = 'absolute';
+    element.style.left = `${x}px`;
+    element.style.top = `${y}px`;
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    element.style.transform = 'none';
+    element.style.boxSizing = 'border-box';
+    element.style.visibility =
+      layout.visible === false || layout.visible === 'false'
+        ? 'hidden'
+        : 'visible';
+  });
+}
+
+
 // =================================
 // 최초 실행 및 자동 갱신
 // =================================
@@ -393,12 +447,12 @@ function fetchData() {
   window[callbackName] = (response) => {
     cleanup();
 
-    if (response && response.success) {
-      renderData(response);
-    } else {
-      console.error('API 응답 오류:', response);
-    }
-  };
+   if (response && response.success) {
+     applySavedLayouts(response.layout);
+     renderData(response);
+   } else {
+     console.error('API 응답 오류:', response);
+   }
 
   script.onerror = () => {
     cleanup();
