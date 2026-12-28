@@ -10,15 +10,22 @@
 <body>
 
   <main id="overlay">
+
+    <!-- 경기 정보 -->
     <section id="match-info" class="overlay-element">
       <div id="match-title">MATCH 1</div>
       <div id="match-name"></div>
     </section>
 
+    <!-- 팀 이름 및 점수 -->
     <section id="scoreboard" class="overlay-element">
+
       <div class="team team-left">
         <img id="team-logo-a" class="team-logo" alt="Team A">
-        <div id="team-name-a" class="team-name"></div>
+        <div class="team-details">
+          <div id="team-name-a" class="team-name"></div>
+          <div id="previous-bans-a" class="previous-bans"></div>
+        </div>
       </div>
 
       <div id="score">
@@ -29,27 +36,42 @@
 
       <div class="team team-right">
         <img id="team-logo-b" class="team-logo" alt="Team B">
-        <div id="team-name-b" class="team-name"></div>
+        <div class="team-details">
+          <div id="team-name-b" class="team-name"></div>
+          <div id="previous-bans-b" class="previous-bans"></div>
+        </div>
       </div>
+
     </section>
 
+    <!-- 세트 정보 -->
     <section id="set-info" class="overlay-element">
       <div id="current-set">SET 1</div>
-      <div id="map-name"></div>
     </section>
 
-    <section id="ban-area" class="overlay-element">
-      <div class="section-title">HERO BAN</div>
-      <div id="current-bans"></div>
-      <div id="ban-history"></div>
+    <!-- 맵 및 현재 세트 밴 -->
+    <section id="map-section">
+
+      <div id="current-bans-a" class="current-bans">
+        <div class="section-title">A TEAM BAN</div>
+        <div class="ban-heroes"></div>
+      </div>
+
+      <div id="map-area">
+        <img id="map-image" alt="Current Map">
+        <div id="map-name"></div>
+      </div>
+
+      <div id="current-bans-b" class="current-bans">
+        <div class="section-title">B TEAM BAN</div>
+        <div class="ban-heroes"></div>
+      </div>
+
     </section>
 
-    <section id="composition-area" class="overlay-element">
-      <div class="team-composition" id="composition-a"></div>
-      <div class="team-composition" id="composition-b"></div>
-    </section>
   </main>
 
   <script src="app.js"></script>
+
 </body>
 </html>
