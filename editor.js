@@ -1,10 +1,7 @@
 
 const CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbwyChQxzxD4ILADE4c9NuwtXPt8K6WRIxmPOMAt3bb4QTf-u3USlUzzy-pxQi1PD-sd/exec',
-
-  // Apps Script Script Properties에 설정한 LAYOUT_ACCESS_KEY와 동일하게 입력
   ACCESS_KEY: 'ChickenGame_Layout_2026!dlrpakwsk',
-
   OVERLAY_WIDTH: 1920,
   OVERLAY_HEIGHT: 1080
 };
@@ -31,6 +28,9 @@ const resetButton = document.getElementById('reset-button');
 let defaultLayouts = {};
 let currentLayouts = {};
 let selectedElement = null;
+let selectionBox = null;
+let resizeHandles = {};
+let dragState = null;
 
 // 상태 메시지
 function setStatus(message, isError = false) {
@@ -107,7 +107,85 @@ function applyAllLayouts() {
   Object.values(currentLayouts).forEach(applyLayout);
 }
 
-// 선택한 요소의 입력창 갱신
+// 선택 테두리 및 크기 조절 핸들 생성
+function createSelectionTools() {
+  const doc = getOverlayDocument();
+  const overlay = doc.getElementById('overlay');
+
+  if (!overlay) return;
+
+  selectionBox = doc.createElement('div');
+  selectionBox.id = 'editor-selection-box';
+
+  selectionBox.style.cssText = `
+    position: absolute;
+    display: none;
+    border: 2px solid #f5c542;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 999999;
+  `;
+
+  const positions = [
+    'nw', 'ne', 'sw', 'se'
+  ];
+
+  positions.forEach(position => {
+    const handle = doc.createElement('div');
+
+    handle.dataset.handle = position;
+
+    handle.style.cssText = `
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #f5c542;
+      border: 2px solid #ffffff;
+      border-radius: 3px;
+      pointer-events: auto;
+      z-index: 1000000;
+    `;
+
+    if (position.includes('n')) handle.style.top = '-7px';
+    if (position.includes('s')) handle.style.bottom = '-7px';
+    if (position.includes('w')) handle.style.left = '-7px';
+    if (position.includes('e')) handle.style.right = '-7px';
+
+    handle.style.cursor =
+      position === 'nw' || position === 'se'
+        ? 'nwse-resize'
+        : 'nesw-resize';
+
+    handle.addEventListener('pointerdown', event => {
+      startDrag(event, 'resize', position);
+    });
+
+    selectionBox.appendChild(handle);
+    resizeHandles[position] = handle;
+  });
+
+  overlay.appendChild(selectionBox);
+}
+
+// 선택 테두리 위치 갱신
+function updateSelectionBox() {
+  if (!selectionBox || !selectedElement) return;
+
+  const layout = currentLayouts[selectedElement];
+
+  if (!layout || layout.visible === false) {
+    selectionBox.style.display = 'none';
+    return;
+  }
+
+  selectionBox.style.display = 'block';
+  selectionBox.style.left = `${layout.x}px`;
+  selectionBox.style.top = `${layout.y}px`;
+  selectionBox.style.width = `${layout.width}px`;
+  selectionBox.style.height = `${layout.height}px`;
+}
+
+// 선택 요소의 입력창 갱신
 function updateInputs() {
   const layout = currentLayouts[selectedElement];
 
@@ -124,11 +202,14 @@ function selectElement() {
   selectedElement = select.value;
 
   if (!selectedElement) {
+    if (selectionBox) selectionBox.style.display = 'none';
     setStatus('편집할 요소를 선택해 주세요.');
     return;
   }
 
   updateInputs();
+  updateSelectionBox();
+
   setStatus(`${ELEMENTS[selectedElement]} 선택됨`);
 }
 
@@ -175,11 +256,163 @@ function applyChanges() {
 
     currentLayouts[selectedElement] = layout;
     applyLayout(layout);
+    updateSelectionBox();
 
     setStatus('미리보기에 변경 사항을 적용했습니다.');
   } catch (error) {
     setStatus(error.message, true);
   }
+}
+
+// 드래그 시작
+function startDrag(event, type, handle = null) {
+  if (!selectedElement) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  const layout = currentLayouts[selectedElement];
+
+  if (!layout) return;
+
+  dragState = {
+    type,
+    handle,
+    startX: event.clientX,
+    startY: event.clientY,
+    original: { ...layout }
+  };
+
+  setStatus(
+    type === 'move'
+      ? '요소 이동 중...'
+      : '요소 크기 조절 중...'
+  );
+}
+
+// 드래그 중 좌표 계산
+function handleDragMove(event) {
+  if (!dragState || !selectedElement) return;
+
+  const dx = event.clientX - dragState.startX;
+  const dy = event.clientY - dragState.startY;
+
+  const original = dragState.original;
+  const next = { ...original };
+
+  if (dragState.type === 'move') {
+    next.x = Math.round(
+      Math.max(
+        0,
+        Math.min(
+          CONFIG.OVERLAY_WIDTH - original.width,
+          original.x + dx
+        )
+      )
+    );
+
+    next.y = Math.round(
+      Math.max(
+        0,
+        Math.min(
+          CONFIG.OVERLAY_HEIGHT - original.height,
+          original.y + dy
+        )
+      )
+    );
+  }
+
+  if (dragState.type === 'resize') {
+    const handle = dragState.handle;
+
+    if (handle.includes('e')) {
+      next.width = Math.round(
+        Math.max(
+          20,
+          Math.min(
+            CONFIG.OVERLAY_WIDTH - original.x,
+            original.width + dx
+          )
+        )
+      );
+    }
+
+    if (handle.includes('s')) {
+      next.height = Math.round(
+        Math.max(
+          20,
+          Math.min(
+            CONFIG.OVERLAY_HEIGHT - original.y,
+            original.height + dy
+          )
+        )
+      );
+    }
+
+    if (handle.includes('w')) {
+      const newX = Math.max(0, original.x + dx);
+      next.x = Math.round(newX);
+      next.width = Math.round(
+        Math.max(
+          20,
+          original.width + original.x - newX
+        )
+      );
+    }
+
+    if (handle.includes('n')) {
+      const newY = Math.max(0, original.y + dy);
+      next.y = Math.round(newY);
+      next.height = Math.round(
+        Math.max(
+          20,
+          original.height + original.y - newY
+        )
+      );
+    }
+  }
+
+  currentLayouts[selectedElement] = next;
+
+  applyLayout(next);
+  updateSelectionBox();
+  updateInputs();
+}
+
+// 드래그 종료
+function handleDragEnd() {
+  if (!dragState) return;
+
+  dragState = null;
+
+  setStatus('드래그 변경 사항을 적용했습니다. 저장 버튼을 눌러 저장하세요.');
+}
+
+// 요소에 드래그 이벤트 연결
+function setupElementDragging() {
+  Object.keys(ELEMENTS).forEach(id => {
+    const element = getElement(id);
+
+    if (!element) return;
+
+    element.addEventListener('pointerdown', event => {
+      if (event.target.closest('#editor-selection-box')) return;
+
+      selectedElement = id;
+      select.value = id;
+
+      updateInputs();
+      updateSelectionBox();
+
+      startDrag(event, 'move');
+    });
+  });
+
+  const doc = getOverlayDocument();
+
+  doc.addEventListener('pointermove', handleDragMove);
+  doc.addEventListener('pointerup', handleDragEnd);
+  doc.addEventListener('pointercancel', handleDragEnd);
 }
 
 // 서버에서 저장된 레이아웃 불러오기
@@ -219,6 +452,7 @@ async function loadLayouts() {
     });
 
     applyAllLayouts();
+    updateSelectionBox();
 
     setStatus('저장된 레이아웃을 불러왔습니다.');
   } catch (error) {
@@ -263,6 +497,7 @@ function resetLayouts() {
   currentLayouts = JSON.parse(JSON.stringify(defaultLayouts));
 
   applyAllLayouts();
+  updateSelectionBox();
 
   if (selectedElement) {
     updateInputs();
@@ -282,6 +517,9 @@ frame.addEventListener('load', async () => {
   try {
     collectDefaultLayouts();
     resizePreview();
+
+    createSelectionTools();
+    setupElementDragging();
 
     await loadLayouts();
   } catch (error) {
