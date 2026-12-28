@@ -360,6 +360,61 @@ function renderData(response) {
 // =================================
 // 최초 실행 및 자동 갱신
 // =================================
+// =================================
+// API 데이터 요청 (JSONP)
+// =================================
+
+function fetchData() {
+  if (jsonpRequestActive) return;
+
+  jsonpRequestActive = true;
+
+  const callbackName = `chickenGameCallback_${Date.now()}`;
+
+  const script = document.createElement('script');
+
+  let completed = false;
+
+  const cleanup = () => {
+    if (completed) return;
+
+    completed = true;
+    jsonpRequestActive = false;
+
+    if (jsonpTimeout) {
+      clearTimeout(jsonpTimeout);
+      jsonpTimeout = null;
+    }
+
+    script.remove();
+    delete window[callbackName];
+  };
+
+  window[callbackName] = (response) => {
+    cleanup();
+
+    if (response && response.success) {
+      renderData(response);
+    } else {
+      console.error('API 응답 오류:', response);
+    }
+  };
+
+  script.onerror = () => {
+    cleanup();
+    console.error('JSONP 요청 실패');
+  };
+
+  jsonpTimeout = setTimeout(() => {
+    cleanup();
+    console.error('JSONP 요청 시간 초과');
+  }, 10000);
+
+  script.src =
+    `${CONFIG.API_URL}?callback=${callbackName}&_=${Date.now()}`;
+
+  document.body.appendChild(script);
+}
 
 fetchData();
 
