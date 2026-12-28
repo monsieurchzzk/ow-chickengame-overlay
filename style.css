@@ -170,32 +170,43 @@ body {
   font-weight: 900;
 }
 
-/* 중앙 맵 및 좌우 밴 */
+/* 맵 및 밴 영역 - 배치용 부모 */
 
 #map-section {
-  position: absolute;
-  top: 450px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.88fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 35px;
-  width: 1350px;
+  display: contents;
 }
+
+/* A팀 영웅 밴 */
+
+#current-bans-a {
+  position: absolute;
+  left: 318px;
+  top: 504px;
+  width: 264px;
+  min-height: 240px;
+}
+
+/* B팀 영웅 밴 */
+
+#current-bans-b {
+  position: absolute;
+  left: 1338px;
+  top: 504px;
+  width: 264px;
+  min-height: 240px;
+}
+
+/* 공통 영웅 밴 디자인 */
 
 .current-bans {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 264px;       /* 추가 */
-  min-height: 240px;
-  padding: 18px 12px; /* 기존 22px 15px에서 변경 */
+  padding: 18px 12px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
-  justify-self: center;
 }
 
 .section-title {
@@ -220,8 +231,12 @@ body {
   object-fit: contain;
 }
 
+/* 맵 영역 */
+
 #map-area {
-  position: relative;
+  position: absolute;
+  left: 650px;
+  top: 450px;
   width: 620px;
   display: flex;
   flex-direction: column;
