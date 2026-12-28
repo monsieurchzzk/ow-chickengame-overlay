@@ -376,5 +376,87 @@ async function fetchData() {
 }
 
 // 최초 실행 및 2초마다 갱신
+// fetchData();
+// setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
+
+
+// 임시 진단 표시
+const debugBox = document.createElement('div');
+
+debugBox.id = 'api-debug';
+debugBox.style.cssText = `
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 999999;
+  padding: 14px 18px;
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  font: 18px/1.6 Arial, sans-serif;
+  white-space: pre-wrap;
+  border: 2px solid #ffcc00;
+`;
+
+debugBox.textContent = 'API 연결 확인 중...';
+document.body.appendChild(debugBox);
+
+function updateDebug(message) {
+  debugBox.textContent = message;
+}
+
+// 진단용 데이터 갱신
+async function fetchData() {
+  if (isFetching) return;
+
+  isFetching = true;
+  updateDebug('API 요청 시작...');
+
+  try {
+    const response = await fetch(CONFIG.API_URL, {
+      cache: 'no-store'
+    });
+
+    updateDebug(
+      `HTTP 응답 수신\n상태 코드: ${response.status}\nJSON 변환 중...`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || 'API 오류');
+    }
+
+    updateDebug(
+      `API 수신 성공!\n` +
+      `MATCH: ${result.currentMatch}\n` +
+      `SET: ${result.currentSet}\n` +
+      `데이터 행: ${result.data?.length ?? 0}\n` +
+      `레이아웃: ${result.layout?.length ?? 0}`
+    );
+
+    renderData(result);
+
+  } catch (error) {
+    updateDebug(
+      `API 연결 실패!\n${error.name}\n${error.message}`
+    );
+
+    console.error('데이터 갱신 실패:', error);
+
+    if (lastGoodResponse) {
+      renderData(lastGoodResponse);
+    }
+
+  } finally {
+    isFetching = false;
+  }
+}
+
+// 최초 실행 및 2초마다 갱신
 fetchData();
 setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
+
