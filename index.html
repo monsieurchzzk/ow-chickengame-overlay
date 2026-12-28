@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chicken Game OBS Overlay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main id="overlay">
+    <section id="match-info" class="overlay-element">
+      <div id="match-title">MATCH 1</div>
+      <div id="match-name"></div>
+    </section>
+
+    <section id="scoreboard" class="overlay-element">
+      <div class="team team-left">
+        <img id="team-logo-a" class="team-logo" alt="Team A">
+        <div id="team-name-a" class="team-name"></div>
+      </div>
+
+      <div id="score">
+        <span id="score-a">0</span>
+        <span class="score-separator">:</span>
+        <span id="score-b">0</span>
+      </div>
+
+      <div class="team team-right">
+        <img id="team-logo-b" class="team-logo" alt="Team B">
+        <div id="team-name-b" class="team-name"></div>
+      </div>
+    </section>
+
+    <section id="set-info" class="overlay-element">
+      <div id="current-set">SET 1</div>
+      <div id="map-name"></div>
+    </section>
+
+    <section id="ban-area" class="overlay-element">
+      <div class="section-title">HERO BAN</div>
+      <div id="current-bans"></div>
+      <div id="ban-history"></div>
+    </section>
+
+    <section id="composition-area" class="overlay-element">
+      <div class="team-composition" id="composition-a"></div>
+      <div class="team-composition" id="composition-b"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
