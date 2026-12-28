@@ -447,12 +447,13 @@ function fetchData() {
   window[callbackName] = (response) => {
     cleanup();
 
-   if (response && response.success) {
-     applySavedLayouts(response.layout);
-     renderData(response);
-   } else {
-     console.error('API 응답 오류:', response);
-   }
+    if (response && response.success) {
+      applySavedLayouts(response.layout);
+      renderData(response);
+    } else {
+      console.error('API 응답 오류:', response);
+    }
+  };
 
   script.onerror = () => {
     cleanup();
