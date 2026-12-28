@@ -1,0 +1,187 @@
+
+/* =================================
+   Chicken Game OBS Overlay
+   Canvas: 1920 x 1080
+================================= */
+
+:root {
+  --accent: #f5c542;
+  --background: rgba(15, 17, 22, 0.92);
+  --panel: rgba(28, 31, 39, 0.95);
+  --text: #ffffff;
+  --subtext: #aeb4c0;
+  --border: rgba(255, 255, 255, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  font-family: Arial, "Noto Sans KR", sans-serif;
+}
+
+#overlay {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+/* 공통 요소 */
+.overlay-element {
+  position: absolute;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* 경기 정보 */
+#match-info {
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 400px;
+  text-align: center;
+}
+
+#match-title {
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+#match-name {
+  margin-top: 8px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+/* 점수판 */
+#scoreboard {
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 50px;
+  min-width: 1050px;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 280px;
+}
+
+.team-right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.team-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}
+
+.team-name {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+#score {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 76px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-separator {
+  color: var(--accent);
+}
+
+/* 세트 및 맵 */
+#set-info {
+  top: 330px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 360px;
+  text-align: center;
+}
+
+#current-set {
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+#map-name {
+  margin-top: 8px;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* 밴 정보 */
+#ban-area {
+  top: 470px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 850px;
+  min-height: 180px;
+}
+
+.section-title {
+  margin-bottom: 20px;
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+}
+
+#current-bans,
+#ban-history {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* 팀 조합 */
+#composition-area {
+  position: absolute;
+  top: 720px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  width: 1400px;
+  gap: 80px;
+  background: transparent;
+}
+
+.team-composition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex: 1;
+  min-height: 150px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
