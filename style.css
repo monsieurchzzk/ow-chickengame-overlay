@@ -121,6 +121,10 @@ body {
   min-height: 34px;
 }
 
+.previous-bans:empty {
+  display: none;
+}
+
 .team-right .previous-bans {
   justify-content: flex-end;
 }
