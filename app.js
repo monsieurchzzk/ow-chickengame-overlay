@@ -88,6 +88,8 @@ const HERO_FILES = {
   '볼': 'Wrecking Ball.png',
   '자리야': 'Zarya.png',
   '자랴': 'Zarya.png',
+   '젠야타', 'Zenyatta.png',
+   '야타', 'Zenyatta.png',
   '벤쳐': 'Venture.webp',
   '벤처': 'Venture.webp'
 };
