@@ -117,7 +117,9 @@ let jsonpTimeout = null;
 const SET_ROWS = {
   1: { ban: 4, map: 5 },
   2: { ban: 9, map: 10 },
-  3: { ban: 14, map: 15 }
+  3: { ban: 14, map: 15 },
+  4: { ban: 19, map: 20 },
+  5: { ban: 24, map: 25 }
 };
 
 // =================================
